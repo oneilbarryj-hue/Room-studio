@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Room Studio — Start Building</title>
+<style>
+:root{--ink:#202a31;--muted:#687780;--line:#dce3e6;--blue:#2879b8;--bg:#f2f5f6;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:white;border-radius:12px;padding:12px 15px;color:var(--ink);font-weight:600;cursor:pointer;min-height:44px}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.active{background:#e1f0fa;border-color:var(--blue);color:#145987}
+header{padding:18px max(16px,env(safe-area-inset-left));background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:20px;margin:0}small,.muted{color:var(--muted)}main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 2px 8px #1a344008}
+h2{font-size:19px;margin:0 0 12px}.intro{font-size:15px;color:var(--muted);margin:5px 0 0}
+.entry{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;align-items:end}
+label{display:block;font-size:13px;font-weight:650;color:#52616a;margin-bottom:6px}input,select{width:100%;padding:12px;border:1px solid #cbd5da;border-radius:11px;background:white;min-height:46px;color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.preset{font-size:14px;padding:9px 12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+.canvaswrap{background:#e9eef0;border-radius:14px;overflow:hidden;position:relative;min-height:420px}
+canvas{width:100%;height:420px;display:block;touch-action:none}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.toolbar button{font-size:13px;padding:9px 12px;min-height:40px}
+.side{display:grid;align-content:start;gap:12px}.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #edf0f1}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202a31;color:white;padding:11px 16px;border-radius:12px;display:none;z-index:10}
+@media(max-width:760px){header{align-items:flex-start}main{padding:10px}.entry{grid-template-columns:1fr 1fr}.entry .wide{grid-column:1/-1}.workspace{grid-template-columns:1fr}.canvaswrap{min-height:330px}canvas{height:330px}.side{grid-template-columns:1fr 1fr}.side .card:first-child{grid-column:1/-1}}
+</style>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Room Studio">
+<meta name="theme-color" content="#0b2542">
+
+</head>
+<body>
+<header><div><h1>Room Studio</h1><small>Start with a room. Build from there.</small></div><button id="newBtn">New room</button></header>
+<main>
+<section class="card">
+<h2>What would you like to build?</h2>
+<p class="intro">Describe a room in plain language, or enter its dimensions. We'll create a ready-to-edit starting point.</p>
+<div class="entry" style="margin-top:14px">
+<div class="wide"><label for="prompt">Describe your room</label><input id="prompt" value="A 12 by 10 foot room with 8 foot ceilings" placeholder="e.g. 12 x 10 bedroom, 8 ft ceilings"></div>
+<div><label for="width">Width (ft)</label><input id="width" type="number" min="4" max="100" step=".5" value="12"></div>
+<div><label for="depth">Length (ft)</label><input id="depth" type="number" min="4" max="100" step=".5" value="10"></div>
+<div><label for="height">Ceiling (ft)</label><input id="height" type="number" min="6" max="30" step=".5" value="8"></div>
+</div>
+<div class="presets">
+<button class="preset" data-preset="10,10,8">Small bedroom · 10×10</button>
+<button class="preset" data-preset="12,10,8">Bedroom · 12×10</button>
+<button class="preset" data-preset="15,12,9">Living room · 15×12</button>
+<button class="preset" data-preset="20,14,9">Open living · 20×14</button>
+<button class="preset" data-preset="8,6,8">Bathroom · 8×6</button>
+</div>
+<button class="primary" id="create">Create my room</button>
+</section>
+<section class="card">
+<div class="toolbar">
+<button class="active" id="planBtn">2D Plan</button><button id="threeBtn">3D Room</button><button id="walkBtn">Walkthrough</button>
+<span style="flex:1"></span><button id="undoBtn">Undo</button><button id="saveBtn">Save</button>
+</div>
+<div class="workspace">
+<div class="canvaswrap"><canvas id="view" width="900" height="620"></canvas></div>
+<div class="side">
+<div class="card"><h2>Room details</h2><div class="stat"><span>Room size</span><b id="size">12 × 10 ft</b></div><div class="stat"><span>Ceiling</span><b id="ceil">8 ft</b></div><div class="stat"><span>Floor area</span><b id="area">120 sq ft</b></div><p class="intro" id="hint">Your room is ready. Add doors, windows, and furniture.</p></div>
+<div class="card"><h2>Quick add</h2><div style="display:grid;gap:7px"><button data-add="door">＋ Door</button><button data-add="window">＋ Window</button><button data-add="sofa">＋ Sofa</button><button data-add="bed">＋ Bed</button><button data-add="table">＋ Table</button><button data-add="chair">＋ Chair</button></div></div>
+<div class="card"><h2>Tools</h2><div style="display:grid;gap:7px"><button id="selectTool" class="active">Select / move</button><button id="wallTool">Draw wall</button><button id="eraseTool">Erase</button><button id="resetView">Reset view</button></div><p class="intro">In 2D, drag to draw a wall or move a selected item. Tap an item to select it.</p></div>
+</div></div>
+</section>
+<section class="card"><h2>Next steps</h2><p class="intro">Start with the room shell, then add openings and furniture. Switch to 3D to inspect the space. Your project is saved in this browser when you tap Save.</p></section>
+</main><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id),c=$('view'),ctx=c.getContext('2d');
+let room={w:12,d:10,h:8,items:[],walls:[]},view='plan',tool='select',selected=-1,history=[],scale=34,origin={x:450,y:310},drag=null;
+const dims={door:[3,0.3,7],window:[4,0.3,4],sofa:[6,2.8,3],bed:[6.5,6,2],table:[4,3,2.5],chair:[2,2,3]};
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1800)}
+function snapshot(){history.push(JSON.stringify(room));if(history.length>30)history.shift()}
+function update(){ $('size').textContent=room.w+' × '+room.d+' ft';$('ceil').textContent=room.h+' ft';$('area').textContent=(room.w*room.d).toLocaleString()+' sq ft';draw()}
+function parsePrompt(){let s=$('prompt').value.toLowerCase(),m=s.match(/(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)/),h=s.match(/(\d+(?:\.\d+)?)\s*(?:ft|feet|foot)?\s*(?:high|ceiling)/);if(m){$('width').value=m[1];$('depth').value=m[2]}if(h)$('height').value=h[1]}
+$('prompt').addEventListener('change',parsePrompt);
+$('create').onclick=()=>{snapshot();room={w:+$('width').value||12,d:+$('depth').value||10,h:+$('height').value||8,items:[],walls:[]};selected=-1;update();toast('Your room is ready to design.')};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{let a=b.dataset.preset.split(',');[$('width').value,$('depth').value,$('height').value]=a;$('prompt').value=`A ${a[0]} by ${a[1]} foot room with ${a[2]} foot ceilings`});
+function add(type,x=room.w/2,z=room.d/2){snapshot();let q=dims[type]||[3,3,3];room.items.push({type,x,z,w:q[0],d:q[1],h:q[2],rot:0});selected=room.items.length-1;update()}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add));
+function world(px,py){return{x:(px-origin.x)/scale+room.w/2,z:(py-origin.y)/scale+room.d/2}}
+function screen(x,z){return{x:origin.x+(x-room.w/2)*scale,y:origin.y+(z-room.d/2)*scale}}
+function drawPlan(){ctx.fillStyle='#edf1f2';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#d9e1e4';ctx.lineWidth=1;for(let x=origin.x%scale;x<c.width;x+=scale){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke()}for(let y=origin.y%scale;y<c.height;y+=scale){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke()}
+let a=screen(0,0),w=room.w*scale,d=room.d*scale;ctx.fillStyle='#fff';ctx.fillRect(a.x,a.y,w,d);ctx.strokeStyle='#26343c';ctx.lineWidth=8;ctx.strokeRect(a.x,a.y,w,d);
+room.items.forEach((o,i)=>{let p=screen(o.x,o.z),ww=o.w*scale,dd=o.d*scale;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(o.rot*Math.PI/180);ctx.fillStyle=o.type==='door'?'#d8b78d':o.type==='window'?'#b8d9e9':'#b8c5cb';ctx.strokeStyle=i===selected?'#087fc3':'#4c606b';ctx.lineWidth=i===selected?4:2;ctx.fillRect(-ww/2,-dd/2,ww,dd);ctx.strokeRect(-ww/2,-dd/2,ww,dd);ctx.fillStyle='#26343c';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText(o.type,0,6);ctx.restore()});
+ctx.fillStyle='#34434b';ctx.font='20px sans-serif';ctx.fillText(`${room.w} ft`,a.x+w/2-25,a.y-18);ctx.save();ctx.translate(a.x-20,a.y+d/2);ctx.rotate(-Math.PI/2);ctx.fillText(`${room.d} ft`,0,0);ctx.restore();
+}
+function iso(x,y,z){return{x:450+(x-z)*22,y:420-(x+z)*11-y*24}}
+function draw3D(){ctx.fillStyle='#e9eef0';ctx.fillRect(0,0,c.width,c.height);let W=room.w,D=room.d,H=room.h;let p=[iso(0,0,0),iso(W,0,0),iso(W,0,D),iso(0,0,D)],top=p.map(q=>({x:q.x,y:q.y-H*24}));ctx.fillStyle='#d5dadd';ctx.beginPath();ctx.moveTo(...Object.values(p[0]));p.slice(1).forEach(q=>ctx.lineTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.strokeStyle='#3d4b53';ctx.lineWidth=4;ctx.stroke();
+ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(top[0].x,top[0].y);top.slice(1).forEach(q=>ctx.lineTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke();
+for(let i=0;i<4;i++){let j=(i+1)%4;ctx.fillStyle=i===0?'#f4f6f6':'#dfe5e7';ctx.beginPath();ctx.moveTo(p[i].x,p[i].y);ctx.lineTo(p[j].x,p[j].y);ctx.lineTo(top[j].x,top[j].y);ctx.lineTo(top[i].x,top[i].y);ctx.closePath();ctx.fill();ctx.strokeStyle='#53636b';ctx.stroke()}
+room.items.forEach(o=>{let q=iso(o.x,o.h/2,o.z);ctx.fillStyle=o.type==='door'?'#9a7049':o.type==='window'?'#8fc5dc':'#8da4b0';ctx.fillRect(q.x-o.w*8,q.y-o.h*12,o.w*16,o.h*24);ctx.strokeStyle='#41545e';ctx.strokeRect(q.x-o.w*8,q.y-o.h*12,o.w*16,o.h*24)})}
+function draw(){ctx.clearRect(0,0,c.width,c.height);if(view==='plan')drawPlan();else draw3D()}
+function setView(v){view=v;['planBtn','threeBtn','walkBtn'].forEach((id,i)=>$(id).classList.toggle('active',['plan','three','walk'][i]===v));if(v==='walk')toast('Walkthrough preview: switch to 3D to orbit the room.');draw()}
+$('planBtn').onclick=()=>setView('plan');$('threeBtn').onclick=()=>setView('three');$('walkBtn').onclick=()=>{setView('walk');toast('Walkthrough controls are a preview in this starter build.')};
+$('selectTool').onclick=()=>setTool('select');$('wallTool').onclick=()=>setTool('wall');$('eraseTool').onclick=()=>setTool('erase');
+function setTool(t){tool=t;['selectTool','wallTool','eraseTool'].forEach((id,i)=>$(id).classList.toggle('active',['select','wall','erase'][i]===t))}
+c.addEventListener('pointerdown',e=>{let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height;drag={x,y,last:world(x,y),moved:false};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!drag)return;let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height;if(Math.hypot(x-drag.x,y-drag.y)>4)drag.moved=true;if(tool==='select'&&selected>=0&&drag.moved&&view==='plan'){let p=world(x,y),o=room.items[selected];o.x=Math.max(0,Math.min(room.w,p.x));o.z=Math.max(0,Math.min(room.d,p.z));draw()}});
+c.addEventListener('pointerup',e=>{if(!drag)return;let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height,p=world(x,y);if(tool==='wall'&&drag.moved){snapshot();room.walls.push({x1:drag.last.x,z1:drag.last.z,x2:p.x,z2:p.z});toast('Interior wall added')}else if(tool==='erase'){let i=room.items.findIndex(o=>Math.abs(o.x-p.x)<o.w/2&&Math.abs(o.z-p.z)<o.d/2);if(i>=0){snapshot();room.items.splice(i,1);selected=-1}}else if(tool==='select'&&!drag.moved){let i=room.items.findIndex(o=>Math.abs(o.x-p.x)<o.w/2&&Math.abs(o.z-p.z)<o.d/2);selected=i;if(i<0)toast('Tap Quick add to place an item')}drag=null;draw()});
+$('undoBtn').onclick=()=>{let s=history.pop();if(s){room=JSON.parse(s);update()}else toast('Nothing to undo')};
+$('saveBtn').onclick=()=>{localStorage.setItem('roomstudio_project',JSON.stringify(room));toast('Project saved on this device.')};
+$('newBtn').onclick=()=>{if(confirm('Start a new room? Save first if you want to keep this one.')){$('create').click()}};
+$('resetView').onclick=()=>{origin={x:450,y:310};scale=34;draw()};
+update();setTool('select');
+</script></body></html>
